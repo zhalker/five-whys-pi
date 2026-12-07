@@ -741,5 +741,48 @@ class CodeRabbitThirdRound(unittest.TestCase):
         )
 
 
+class CodeRabbitFourthRound(unittest.TestCase):
+    """Cases from the fourth CodeRabbit review: capture header forms."""
+
+    ENTRIES = CodeRabbitThirdRound.ENTRIES
+
+    def check_header(self, header):
+        table = (
+            f"| Entry | Type | {header} |\n"
+            "|---|---|---|\n"
+            '| <a id="e1"></a> **E1** | code | 2026-11-13 10:30 UTC |\n'
+            '| <a id="e2"></a> **E2** | measurement | 2026-11-13 11:00 UTC |'
+        )
+        text = VALID_EN.replace(self.ENTRIES, table, 1)
+        self.assertNotEqual(text, VALID_EN, "the evidence section was not replaced")
+        code, out, err = run_validator(text, name=FIXTURE_EN.name)
+        self.assertEqual(code, 0, f"header {header!r} must be accepted:\n{out!r} {err!r}")
+
+    def test_formatted_capture_header(self):
+        self.check_header("**captured:**")
+
+    def test_descriptive_capture_header_with_zone(self):
+        self.check_header("Captured (UTC)")
+
+    def test_descriptive_capture_header_with_at(self):
+        self.check_header("Captured at")
+
+    def test_spanish_formatted_capture_header(self):
+        table = (
+            "| Entrada | Tipo | **capturada:** |\n"
+            "|---|---|---|\n"
+            '| <a id="e1"></a> **E1** | código | 2026-11-13 10:30 UTC |\n'
+            '| <a id="e2"></a> **E2** | medición | 2026-11-13 11:00 UTC |'
+        )
+        old_entries = (
+            "- <a id=\"e1\"></a> **E1** · tipo: código · referencia: `demo/app/recopilador.php:42@a1b2c3d` · capturada: 2026-11-13 10:30 UTC · persistente: no aplica (fuente estable en el snapshot).\n"
+            "- <a id=\"e2\"></a> **E2** · tipo: medición · referencia: salida del perfil del lote de ejemplo · capturada: 2026-11-13 11:00 UTC · persistente: sí.\n"
+        )
+        text = VALID_ES.replace(old_entries, table, 1)
+        self.assertNotEqual(text, VALID_ES, "the Spanish evidence section was not replaced")
+        code, out, err = run_validator(text, name=FIXTURE_ES.name)
+        self.assertEqual(code, 0, f"a formatted Spanish header must be accepted:\n{out!r} {err!r}")
+
+
 if __name__ == "__main__":
     unittest.main()

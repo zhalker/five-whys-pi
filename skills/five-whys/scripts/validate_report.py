@@ -732,6 +732,11 @@ def _is_separator(line):
     return bool(cells) and all(set(c) <= {"-", ":", " "} and c for c in cells)
 
 
+def _normalize_header(cell):
+    """Reduce a header cell to its words: drops inline formatting and punctuation."""
+    return re.sub(r"[*`_:]", "", cell.strip().lower())
+
+
 def _capture_column_map(lines, span, field):
     """Map each table row inside the span to its own table's capture column."""
     result = {}
@@ -746,8 +751,8 @@ def _capture_column_map(lines, span, field):
         if _is_separator(line):
             continue
         if not inside_table and i < span[1] and _is_separator(lines[i]):
-            cells = [c.strip().strip(":").lower() for c in line.strip().strip("|").split("|")]
-            current = next((idx for idx, cell in enumerate(cells) if cell == field), None)
+            cells = [_normalize_header(c) for c in line.strip().strip("|").split("|")]
+            current = next((idx for idx, cell in enumerate(cells) if field in cell), None)
             inside_table = True
             result[i] = current
             continue
