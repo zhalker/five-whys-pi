@@ -69,6 +69,14 @@ CATALOGUE_EN = {
     "evidence_without_zone": ("ERROR", "R12", "time zone"),
     "secret_outside": ("ERROR", "R12", "secret"),
     "secret_in_private": ("WARNING", "R12", "secret"),
+    "root_label": ("ERROR", "R1", "root statement"),
+    "branch_label_count": ("ERROR", "R1", "exactly one"),
+    "section_swapped": ("ERROR", "R10", "outside the fixed order"),
+    "table_column": ("ERROR", "R11", "column"),
+    "unknown_descendant": ("ERROR", "R11", "A1.9"),
+    "evidence_without_date": ("ERROR", "R12", "date and time zone"),
+    "evidence_without_capture": ("ERROR", "R12", "capture value"),
+    "secret_in_private_es": ("WARNING", "R12", "secreto"),
 }
 
 # Message catalogue for Spanish reports.
@@ -77,6 +85,7 @@ CATALOGUE_ES = {
     "english_label": ("ERROR", "R1", "PROVEN"),
     "invalid_depth": ("ERROR", "R3", "Profundidad"),
     "branch_without_stop": ("ERROR", "R4", "Parada"),
+    "secret_in_private_es": ("WARNING", "R12", "secreto"),
 }
 
 CATALOGUE = {"en": CATALOGUE_EN, "es": CATALOGUE_ES}
@@ -316,8 +325,8 @@ class EnglishRules(unittest.TestCase):
     def test_hypothesis_with_actionable_root(self):
         self.check(
             "hypothesis_actionable_root",
-            "> **ROOT B (not determined):** ends in a hypothesis → opens Q1",
-            "> **ROOT B (actionable):** ends in a hypothesis",
+            "> **ROOT B (not determined):** ends in a hypothesis → opens Q1. [HYPOTHESIS]",
+            "> **ROOT B (actionable):** ends in a hypothesis. [HYPOTHESIS]",
             target="ROOT B",
         )
 
@@ -339,7 +348,7 @@ class EnglishRules(unittest.TestCase):
     def test_branch_without_root(self):
         self.check(
             "branch_without_root",
-            "  - > **ROOT A (actionable):** the collection step queries the data one item at a time.\n",
+            "  - > **ROOT A (actionable):** the collection step queries the data one item at a time. [PROVEN] [E1](#e1)\n",
             "",
             target="**Stop A1.1:**",
         )
@@ -458,7 +467,7 @@ class JudgmentDayFindings(unittest.TestCase):
         "- **A1** Why does it take so long? → the time concentrates in the collection. [PROVEN] [E1](#e1)\n"
         "  - **A1.1** Why is the collection slow? → it reads the data one item at a time. [INFERRED/DEDUCED] (derives from F1/E2)\n"
         "  - **Stop A1.1:** actionable\n"
-        "  - > **ROOT A (actionable):** the collection step queries the data one item at a time.\n"
+        "  - > **ROOT A (actionable):** the collection step queries the data one item at a time. [PROVEN] [E1](#e1)\n"
     )
 
     def test_third_level_without_label_is_error(self):
@@ -482,7 +491,7 @@ class JudgmentDayFindings(unittest.TestCase):
             "  - **A1.1** Why is the collection slow? → it reads the data one item at a time. [INFERRED/DEDUCED] (derives from F1/E2)\n"
             "    - **A1.1.1** Why does it read one item at a time? → the collector has no batch path. [INFERRED/DEDUCED] (derives from F1)\n"
             "    - **Stop A1.1.1:** actionable\n"
-            "    - > **ROOT A1.1.1 (actionable):** the collector has no batch path.\n"
+            "    - > **ROOT A1.1.1 (actionable):** the collector has no batch path. [INFERRED/DEDUCED] (derives from F1)\n"
         )
         text = VALID_EN.replace(self.BRANCH_A, three_levels, 1)
         self.assertNotEqual(text, VALID_EN)
@@ -492,8 +501,8 @@ class JudgmentDayFindings(unittest.TestCase):
 
     def test_actionable_root_with_no_action_because_is_valid(self):
         text = VALID_EN.replace(
-            "  - > **ROOT A (actionable):** the collection step queries the data one item at a time.",
-            "  - > **ROOT A (actionable):** the collection step queries the data one item at a time."
+            "  - > **ROOT A (actionable):** the collection step queries the data one item at a time. [PROVEN] [E1](#e1)",
+            "  - > **ROOT A (actionable):** the collection step queries the data one item at a time. [PROVEN] [E1](#e1)"
             " No action because the cost of grouping today exceeds the benefit.",
             1,
         )
@@ -506,6 +515,121 @@ class JudgmentDayFindings(unittest.TestCase):
         self.assertNotEqual(without_c1, text, "row C1 was not removed")
         code, out, err = run_validator(without_c1, name=FIXTURE_EN.name)
         self.assertEqual(code, 0, f"stderr={err!r}\nstdout={out!r}")
+
+
+class CodeRabbitFollowUp(unittest.TestCase):
+    """Cases from the CodeRabbit review of the first PR."""
+
+    def check(self, key, old, new, target=None):
+        text = VALID_EN.replace(old, new, 1)
+        self.assertNotEqual(text, VALID_EN, "the substitution did not change the text")
+        expected = ExpectedFinding(key, "en")
+        if target:
+            expected.line = line_of(text, target)
+        code, out, err = run_validator(text, name=FIXTURE_EN.name)
+        self.assertEqual(code, 1, f"stdout={out!r} stderr={err!r}")
+        matches = [
+            f for f in findings(out)
+            if f[0] == expected.severity and f[2] == expected.rule and expected.fragment in f[3]
+        ]
+        self.assertTrue(
+            matches,
+            f"case {key} did not emit {expected.severity} {expected.rule} "
+            f"with {expected.fragment!r}:\n{out!r} {err!r}",
+        )
+        if expected.line is not None:
+            for f in matches:
+                self.assertEqual(f[1], expected.line, f"{key}: expected line {expected.line}, finding {f[3]!r}")
+
+    def test_root_statement_without_label(self):
+        self.check(
+            "root_label",
+            "  - > **ROOT A (actionable):** the collection step queries the data one item at a time. [PROVEN] [E1](#e1)",
+            "  - > **ROOT A (actionable):** the collection step queries the data one item at a time.",
+            target="**ROOT A",
+        )
+
+    def test_branch_level_with_two_labels(self):
+        self.check(
+            "branch_label_count",
+            "it reads the data one item at a time. [INFERRED/DEDUCED] (derives from F1/E2)",
+            "it reads the data one item at a time. [INFERRED/DEDUCED] [PROVEN] [E1](#e1)",
+            target="**A1.1**",
+        )
+
+    def test_sections_out_of_document_order(self):
+        text = VALID_EN.replace("## Facts\n", "", 1)
+        text = text.replace("## Problem\n", "## Facts\n\n## Problem\n", 1)
+        self.assertNotEqual(text, VALID_EN)
+        code, out, err = run_validator(text, name=FIXTURE_EN.name)
+        self.assertEqual(code, 1, f"stdout={out!r} stderr={err!r}")
+        expected = ExpectedFinding("section_swapped", "en")
+        self.assertTrue(
+            [f for f in findings(out) if f[0] == "ERROR" and f[2] == "R10" and expected.fragment in f[3]],
+            f"missing out-of-order finding:\n{out!r}",
+        )
+
+    def test_countermeasure_header_without_node_column(self):
+        self.check(
+            "table_column",
+            "| # | Node | Action | Depth |",
+            "| # | Target | Action | Depth |",
+            target="| # | Target |",
+        )
+
+    def test_countermeasure_referencing_a_nonexistent_descendant(self):
+        self.check(
+            "unknown_descendant",
+            "| C1 | A1.1 | Group",
+            "| C1 | A1.9 | Group",
+            target="| C1 |",
+        )
+
+    def test_declared_fallback_allows_an_ascii_tree(self):
+        text = VALID_EN.replace("```mermaid", "```text", 1)
+        text = text.replace(
+            "Mark as `root` the nodes that conclude as ROOT in Branches.",
+            "Mark as `root` the nodes that conclude as ROOT in Branches."
+            " ASCII fallback because the target viewer cannot render mermaid.",
+            1,
+        )
+        self.assertNotEqual(text, VALID_EN)
+        code, out, err = run_validator(text, name=FIXTURE_EN.name)
+        self.assertEqual(code, 0, f"stdout={out!r} stderr={err!r}")
+        self.assertNotIn("mermaid", out)
+
+    def test_evidence_capture_value_without_date(self):
+        self.check(
+            "evidence_without_date",
+            "captured: 2026-11-13 11:00 UTC",
+            "captured: UTC",
+            target="**E2**",
+        )
+
+    def test_evidence_without_capture_field(self):
+        self.check(
+            "evidence_without_capture",
+            " · captured: 2026-11-13 11:00 UTC",
+            "",
+            target="**E2**",
+        )
+
+    def test_secret_under_private_path_is_warning_in_spanish(self):
+        text = VALID_ES.replace(
+            "**Alcance:** el paso de recopilación y su orden de acceso.",
+            "**Alcance:** el paso de recopilación y su orden de acceso. Credencial de ejemplo: password=hunter2.",
+            1,
+        )
+        self.assertNotEqual(text, VALID_ES)
+        code, out, err = run_validator(text, name=FIXTURE_ES.name, subdir="private")
+        expected = ExpectedFinding("secret_in_private_es", "es")
+        matches = [
+            f for f in findings(out)
+            if f[0] == expected.severity and f[2] == expected.rule and expected.fragment in f[3]
+        ]
+        self.assertFalse([line for line in out.splitlines() if line.startswith("ERROR")], f"stdout={out!r}")
+        self.assertEqual(code, 0, f"stdout={out!r} stderr={err!r}")
+        self.assertTrue(matches, f"missing {expected.key}:\n{out!r}")
 
 
 if __name__ == "__main__":

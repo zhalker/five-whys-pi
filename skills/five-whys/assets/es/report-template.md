@@ -80,10 +80,10 @@ Familias: **ocurrencia** ("¿por qué pasó?") · **detección** ("¿por qué no
 - **A1** ¿Por qué <síntoma>? → <respuesta breve>. [DEMOSTRADO] [E1](#e1)
   - **A1.1** ¿Por qué <causa de A1>? → <respuesta breve>. [INFERIDO/DEDUCIDO] (deriva de F1/E1)
   - **Parada A1.1:** accionable
-  - > **RAÍZ A (accionable):** <enunciado de la raíz>
+  - > **RAÍZ A (accionable):** <enunciado de la raíz>. [DEMOSTRADO] [E1](#e1)
 - **A2** ¿Por qué …? → <respuesta>. [HIPÓTESIS]
   - **Parada A2:** sin evidencia
-  - > **RAÍZ A2 (no determinada):** termina en hipótesis → abre Q<n>
+  - > **RAÍZ A2 (no determinada):** termina en hipótesis → abre Q<n>. [HIPÓTESIS]
 
 ### Rama B — detección: <pregunta de la familia>
 
@@ -91,10 +91,10 @@ Familias: **ocurrencia** ("¿por qué pasó?") · **detección** ("¿por qué no
 
 - **B1** ¿Por qué <no se detectó>? → <respuesta>. [DEMOSTRADO] [E2](#e2)
   - **Parada B1:** accionable
-  - > **RAÍZ B (accionable):** <enunciado>
+  - > **RAÍZ B (accionable):** <enunciado>. [DEMOSTRADO] [E2](#e2)
 - **B2** ¿Por qué …? → <respuesta>. [INFERIDO/DEDUCIDO] (deriva de F2)
   - **Parada B2:** fuera de nuestro control → ¿por qué nos afectó tanto? <respuesta>
-  - > **RAÍZ B2 (accionable en la mitigación de impacto):** <enunciado>
+  - > **RAÍZ B2 (accionable en la mitigación de impacto):** <enunciado>. [INFERIDO/DEDUCIDO] (deriva de F2)
 
 ### Rama C — alcance: <pregunta de la familia>
 
@@ -102,7 +102,7 @@ Familias: **ocurrencia** ("¿por qué pasó?") · **detección** ("¿por qué no
 
 - **C1** ¿Por qué …? → <respuesta>. [DEMOSTRADO] [E3](#e3)
   - **Parada C1:** accionable
-  - > **RAÍZ C (accionable):** <enunciado>
+  - > **RAÍZ C (accionable):** <enunciado>. [DEMOSTRADO] [E3](#e3)
 
 ## Qué no es la causa
 

@@ -4,6 +4,7 @@
 // tests run it with `node --test`, so the package needs no build step.
 
 import { mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 
 export const LANGUAGES = ["en", "es"];
@@ -57,7 +58,7 @@ export function writeLanguage(agentDir, language) {
 	}
 	const file = settingsPath(agentDir);
 	mkdirSync(dirname(file), { recursive: true });
-	const temporary = `${file}.tmp`;
+	const temporary = `${file}.${randomUUID()}.tmp`;
 	writeFileSync(temporary, `${JSON.stringify({ language }, null, 2)}\n`, "utf8");
 	try {
 		renameSync(temporary, file);

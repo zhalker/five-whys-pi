@@ -72,13 +72,13 @@ Familias: **ocurrencia** ("¿por qué pasó?") · **detección** ("¿por qué no
 - **A1** ¿Por qué tarda? → el tiempo se concentra en la recopilación. [DEMOSTRADO] [E1](#e1)
   - **A1.1** ¿Por qué la recopilación tarda? → lee los datos de uno en uno. [INFERIDO/DEDUCIDO] (deriva de F1/E2)
   - **Parada A1.1:** accionable
-  - > **RAÍZ A (accionable):** el paso de recopilación consulta los datos de uno en uno.
+  - > **RAÍZ A (accionable):** el paso de recopilación consulta los datos de uno en uno. [DEMOSTRADO] [E1](#e1)
 
 ### Rama B — detección: ¿por qué no se vio antes?
 
 - **B1** ¿Por qué no se detectó? → los lotes de las pruebas previas eran pequeños. [HIPÓTESIS]
   - **Parada B1:** sin evidencia
-  - > **RAÍZ B (no determinada):** termina en hipótesis → abre Q1
+  - > **RAÍZ B (no determinada):** termina en hipótesis → abre Q1. [HIPÓTESIS]
 
 ## Qué no es la causa
 

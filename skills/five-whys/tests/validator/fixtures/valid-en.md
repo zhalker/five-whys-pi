@@ -72,13 +72,13 @@ Families: **occurrence** ("why did it happen?") · **detection** ("why was it no
 - **A1** Why does it take so long? → the time concentrates in the collection. [PROVEN] [E1](#e1)
   - **A1.1** Why is the collection slow? → it reads the data one item at a time. [INFERRED/DEDUCED] (derives from F1/E2)
   - **Stop A1.1:** actionable
-  - > **ROOT A (actionable):** the collection step queries the data one item at a time.
+  - > **ROOT A (actionable):** the collection step queries the data one item at a time. [PROVEN] [E1](#e1)
 
 ### Branch B — detection: why was it not seen before?
 
 - **B1** Why was it not detected? → the batches in the previous tests were small. [HYPOTHESIS]
   - **Stop B1:** no evidence
-  - > **ROOT B (not determined):** ends in a hypothesis → opens Q1
+  - > **ROOT B (not determined):** ends in a hypothesis → opens Q1. [HYPOTHESIS]
 
 ## What is not the cause
 

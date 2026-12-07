@@ -130,7 +130,8 @@ EN = {
         "emoji": "label with an emoji not allowed: {marker}",
         "fact_token": 'token not allowed as a label: "{token}"; use the three certainty labels',
         "fact_labels": "the fact carries {count} certainty labels; it must carry exactly one",
-        "branch_label": "branch level {node} carries no certainty label",
+        "branch_label": "branch level {node} carries {count} certainty labels; it must carry exactly one",
+        "root_label": "the root statement {node} carries {count} certainty labels; it must carry exactly one",
         "dangling": 'anchor to missing evidence: (#{target}); <a id="{target}"> is missing in Evidence',
         "proven_anchor": "[PROVEN] without an anchor to evidence [E#](#e#) on the same line",
         "inferred_citation": "[INFERRED/DEDUCED] without a derivation citation: it must name which F# or E# it derives from",
@@ -142,6 +143,7 @@ EN = {
         "hypothesis_root": "a branch that ends in [HYPOTHESIS] cannot have an actionable ROOT: it stays not determined and opens a Q#",
         "root_without_countermeasure": "the actionable ROOT of {node} has no associated countermeasure",
         "unknown_node": "the countermeasure points at Node {node}, which does not exist in Branches",
+        "table_column": "the countermeasures table is missing the column «{columns}»",
         "title": "the first line is not the title «# Five whys: <symptom>»",
         "origin": "the header does not declare Origin (project/topic; repo/path; origin of the request)",
         "date": "the header does not declare Date",
@@ -154,7 +156,8 @@ EN = {
         "ascii": "ASCII tree (box-drawing characters) not allowed; the tree must be the mermaid diagram or a declared fallback",
         "evidence_date_zone": "evidence without a capture date and time zone",
         "evidence_zone": "evidence without a capture time zone",
-        "secret": "possible secret or sensitive data ({kind}: {sample}); reference it only by location or move it to {path}",
+        "evidence_capture": "evidence does not declare its capture value (captured: <date> <time zone>)",
+        "secret": "possible secret or sensitive data ({kind}); reference it only by location or move it to {path}",
     },
 }
 
@@ -199,19 +202,20 @@ ES = {
     },
     "cycles": ("borrador", "revisado", "cerrado"),
     "captured": "capturada:",
-    "private_segment": "privado",
+    "private_segment": "private",
     "fallback": "respaldo",
     "columns": {"node": "Nodo", "depth": "Profundidad", "feasibility": "Viabilidad"},
     "secret_kinds": {"credential": "credencial", "ip": "dirección IP", "email": "correo"},
-    "private_path": "reports/privado/",
-    "private_path_note": "reports/privado/ (ya en ruta privada)",
+    "private_path": "reports/private/",
+    "private_path_note": "reports/private/ (ya en ruta privada)",
     "messages": {
         "marker": "marcador de plantilla sin sustituir: {marker}",
         "forbidden": "etiqueta no permitida: [{label}]; solo {allowed}",
         "emoji": "etiqueta con emoji no permitida: {marker}",
         "fact_token": 'token prohibido como etiqueta: «{token}»; usar las tres etiquetas de certeza',
         "fact_labels": "el hecho lleva {count} etiquetas de certeza; debe llevar exactamente una",
-        "branch_label": "el nivel de rama {node} no lleva etiqueta de certeza",
+        "branch_label": "el nivel de rama {node} lleva {count} etiquetas de certeza; debe llevar exactamente una",
+        "root_label": "el enunciado de raíz {node} lleva {count} etiquetas de certeza; debe llevar exactamente una",
         "dangling": 'ancla a evidencia inexistente: (#{target}); falta <a id="{target}"> en Evidencias',
         "proven_anchor": "[DEMOSTRADO] sin ancla a evidencia [E#](#e#) en la misma línea",
         "inferred_citation": "[INFERIDO/DEDUCIDO] sin cita de derivación: debe nombrar de qué F# o E# deriva",
@@ -223,6 +227,7 @@ ES = {
         "hypothesis_root": "una rama que termina en [HIPÓTESIS] no puede tener RAÍZ accionable: queda no determinada y abre una Q#",
         "root_without_countermeasure": "la RAÍZ accionable de {node} no tiene contramedida asociada",
         "unknown_node": "la contramedida apunta al Nodo {node}, que no existe en Ramas",
+        "table_column": "a la tabla de contramedidas le falta la columna «{columns}»",
         "title": "la primera línea no es el título «# Porqués: <síntoma>»",
         "origin": "la cabecera no declara Origen (proyecto/tema; repo/ruta; origen de la petición)",
         "date": "la cabecera no declara Fecha",
@@ -235,7 +240,8 @@ ES = {
         "ascii": "árbol ASCII (caracteres de caja) no permitido; el árbol debe ser el diagrama mermaid o un respaldo declarado",
         "evidence_date_zone": "evidencia sin fecha y zona horaria de captura",
         "evidence_zone": "evidencia sin zona horaria de captura",
-        "secret": "posible secreto o dato sensible ({kind}: {sample}); refiéralo solo por ubicación o muévalo a {path}",
+        "evidence_capture": "la evidencia no declara su valor de captura (capturada: <fecha> <zona>)",
+        "secret": "posible secreto o dato sensible ({kind}); refiéralo solo por ubicación o muévalo a {path}",
     },
 }
 
@@ -377,8 +383,15 @@ def validate(text, path, forced_language=None):
             if count != 1:
                 emit("ERROR", i, "R1", say("fact_labels", count=count))
         m = NODE_RE.match(line)
-        if m and not label_re.search(line):
-            emit("ERROR", i, "R1", say("branch_label", node=m.group(1)))
+        if m:
+            count = len(label_re.findall(line))
+            if count != 1:
+                emit("ERROR", i, "R1", say("branch_label", node=m.group(1), count=count))
+        m_root = v["root"].search(line)
+        if m_root:
+            count = len(label_re.findall(line))
+            if count != 1:
+                emit("ERROR", i, "R1", say("root_label", node=m_root.group(1), count=count))
 
     # --- Anchors, derivation, hypotheses (R2) ----------------------------------
     defined = set()
@@ -410,7 +423,10 @@ def validate(text, path, forced_language=None):
             emit("WARNING", i, "R12", say("uncited", target=m.group(1)))
 
     # --- Branches: stop, root, actionable hypothesis (R4, R2) -------------------
-    countermeasures = _countermeasure_table(lines, v)
+    countermeasures, missing_columns, header_line = _countermeasure_table(lines, v)
+    if missing_columns:
+        emit("ERROR", header_line, "R11", say("table_column", columns=", ".join(missing_columns)))
+        countermeasures = []
     for row in countermeasures:
         depth = row.get(v["columns"]["depth"], "")
         if depth not in v["depth"]:
@@ -437,7 +453,6 @@ def validate(text, path, forced_language=None):
                 emit(severity, i, "R12", say(
                     "secret",
                     kind=v["secret_kinds"][kind],
-                    sample=m.group(0)[:40],
                     path=path_text,
                 ))
 
@@ -492,7 +507,9 @@ def _check_header(lines, header_end, v, emit, say):
 
 def _check_sections(lines, section_index, v, emit, say):
     required = v["sections"]
-    present = [(section_index[name][0], name) for name in required if name in section_index]
+    present = sorted(
+        (section_index[name][0], name) for name in required if name in section_index
+    )
     expected_order = {name: pos for pos, name in enumerate(required)}
     positions = [expected_order[name] for _, name in present]
     # out of order: detect the first decreasing pair
@@ -597,23 +614,26 @@ def _check_branches(branches, countermeasures, v, emit, say, hypothesis_label):
                     emit("ERROR", root_line, "R11", say("root_without_countermeasure", node=sub["id"]))
     for countermeasure in countermeasures:
         node = countermeasure[node_column]
-        if node not in known_nodes and not any(
-            n.startswith(node + ".") or node.startswith(n + ".")
-            for n in known_nodes
-        ):
+        if node not in known_nodes and not any(n.startswith(node + ".") for n in known_nodes):
             emit("ERROR", countermeasure["line"], "R11", say("unknown_node", node=node))
 
 
 def _countermeasure_table(lines, v):
-    """Extract rows of the countermeasures table: [{line, column: value}]."""
+    """Return (rows, missing_columns, header_line) for the countermeasures table."""
     key = v["sections"][6]
+    needed = (v["columns"]["node"], v["columns"]["depth"], v["columns"]["feasibility"])
     rows = []
     inside = False
     columns = None
+    header_cells = None
+    header_line = None
+    section_line = None
     for i, line in enumerate(lines, 1):
         if line.startswith("## "):
             inside = line[3:].strip() == key
             columns = None
+            if inside:
+                section_line = i
             continue
         if not inside:
             continue
@@ -623,12 +643,20 @@ def _countermeasure_table(lines, v):
                 continue
             if columns is None:
                 columns = cells
+                header_cells = cells
+                header_line = i
                 continue
             row = {"line": i}
             for idx, name in enumerate(columns):
                 row[name] = cells[idx] if idx < len(cells) else ""
             rows.append(row)
-    return rows
+    if header_cells is None:
+        # No table at all: every required column is missing.
+        if section_line is not None:
+            return [], list(needed), section_line
+        return [], [], None
+    missing = [name for name in needed if name not in header_cells]
+    return rows, missing, header_line
 
 
 def _check_tree(lines, section_index, v, emit, say):
@@ -636,12 +664,17 @@ def _check_tree(lines, section_index, v, emit, say):
     if span[0] > len(lines):
         return
     body = lines[span[0] - 1: span[1]]
+    declared_fallback = re.search(
+        r"\b" + re.escape(v["fallback"]) + r"\b", "\n".join(body), re.I
+    )
     fences = [(span[0] + k, ln) for k, ln in enumerate(body) if ln.strip().startswith("```")]
-    has_mermaid = any(ln.strip().startswith("```mermaid") for _, ln in fences)
-    if not has_mermaid:
-        line = fences[0][0] if fences else span[0]
-        emit("ERROR", line, "R6", say("mermaid"))
-    if re.search(r"\b" + re.escape(v["fallback"]) + r"\b", "\n".join(body), re.I):
+    if not declared_fallback:
+        has_mermaid = any(ln.strip().startswith("```mermaid") for _, ln in fences)
+        if not has_mermaid:
+            line = fences[0][0] if fences else span[0]
+            emit("ERROR", line, "R6", say("mermaid"))
+    if declared_fallback:
+        # A declared fallback permits the ASCII tree instead of the diagram.
         return
     for i, line in enumerate(lines, 1):
         if re.search(r"[└├┌]──|──[└├┌]", line):
@@ -651,12 +684,15 @@ def _check_tree(lines, section_index, v, emit, say):
 def _check_evidence(lines, v, emit, say):
     token = v["captured"]
     for i, line in enumerate(lines, 1):
-        if not ANCHOR_DEF_RE.search(line) or token not in line:
+        if not ANCHOR_DEF_RE.search(line):
             continue
-        tail = line.split(token, 1)[1]
-        date = re.search(r"\d{4}-\d{2}-\d{2}", tail)
-        zone = re.search(r"[A-Za-zÀ-ÿ]+/[A-Za-z0-9_+\-]+", tail) or re.search(r"\bUTC\b", tail)
-        if not zone:
+        if token not in line:
+            emit("ERROR", i, "R12", say("evidence_capture"))
+            continue
+        value = line.split(token, 1)[1].split(" · ", 1)[0]
+        date = re.search(r"\d{4}-\d{2}-\d{2}", value)
+        zone = re.search(r"[A-Za-zÀ-ÿ]+/[A-Za-z0-9_+\-]+", value) or re.search(r"\bUTC\b", value)
+        if not date or not zone:
             emit("ERROR", i, "R12", say("evidence_date_zone" if not date else "evidence_zone"))
 
 

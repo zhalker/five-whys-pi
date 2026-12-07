@@ -80,10 +80,10 @@ Families: **occurrence** ("why did it happen?") · **detection** ("why was it no
 - **A1** Why <symptom>? → <short answer>. [PROVEN] [E1](#e1)
   - **A1.1** Why <cause of A1>? → <short answer>. [INFERRED/DEDUCED] (derives from F1/E1)
   - **Stop A1.1:** actionable
-  - > **ROOT A (actionable):** <root statement>
+  - > **ROOT A (actionable):** <root statement>. [PROVEN] [E1](#e1)
 - **A2** Why …? → <answer>. [HYPOTHESIS]
   - **Stop A2:** no evidence
-  - > **ROOT A2 (not determined):** ends in hypothesis → opens Q<n>
+  - > **ROOT A2 (not determined):** ends in hypothesis → opens Q<n>. [HYPOTHESIS]
 
 ### Branch B — detection: <family question>
 
@@ -91,10 +91,10 @@ Families: **occurrence** ("why did it happen?") · **detection** ("why was it no
 
 - **B1** Why <was it not detected>? → <answer>. [PROVEN] [E2](#e2)
   - **Stop B1:** actionable
-  - > **ROOT B (actionable):** <statement>
+  - > **ROOT B (actionable):** <statement>. [PROVEN] [E2](#e2)
 - **B2** Why …? → <answer>. [INFERRED/DEDUCED] (derives from F2)
   - **Stop B2:** outside our control → why did it affect us so much? <answer>
-  - > **ROOT B2 (actionable in impact mitigation):** <statement>
+  - > **ROOT B2 (actionable in impact mitigation):** <statement>. [INFERRED/DEDUCED] (derives from F2)
 
 ### Branch C — scope: <family question>
 
@@ -102,7 +102,7 @@ Families: **occurrence** ("why did it happen?") · **detection** ("why was it no
 
 - **C1** Why …? → <answer>. [PROVEN] [E3](#e3)
   - **Stop C1:** actionable
-  - > **ROOT C (actionable):** <statement>
+  - > **ROOT C (actionable):** <statement>. [PROVEN] [E3](#e3)
 
 ## What is not the cause
 
