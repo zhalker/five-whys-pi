@@ -81,3 +81,35 @@ Fixed order. `O` = mandatory, `O*` = mandatory if applicable (marked "not applic
 - [ ] Previous findings are reconciled in Problem (R13).
 - [ ] The report is in a persistent location (`<folder>/<topic>/reports/<YYYY-MM-DD>-<slug>.md`); if it has private data, it is in `reports/private/`, is neither versioned nor published, and if it is not git-ignored the user has been warned without editing `.gitignore` (R14).
 - [ ] If it is a new version: Errata updated and review state carried over or declared (R9, R10).
+
+## Report language
+
+The contract above is written in English and is the only normative document. A report is written in the language selected with `/five-whys:lang`; the rules R1–R15 are identical in both languages and only the vocabulary changes.
+
+| Element | English report | Spanish report |
+|---|---|---|
+| Title | `# Five whys: <symptom>` | `# Porqués: <síntoma>` |
+| Certainty labels | `[PROVEN]`, `[INFERRED/DEDUCED]`, `[HYPOTHESIS]` | `[DEMOSTRADO]`, `[INFERIDO/DEDUCIDO]`, `[HIPÓTESIS]` |
+| Mandatory sections, in order | Short answer · How to read this report · Problem · Facts · Tree · Branches · Countermeasures · Evidence | Respuesta corta · Cómo leer este informe · Problema · Hechos · Árbol · Ramas · Contramedidas · Evidencias |
+| Optional sections | Timeline · What is not the cause · Open questions · Side findings · Customer response · Independent review · Errata | Cronología · Qué no es la causa · Preguntas abiertas · Hallazgos colaterales · Respuesta al cliente · Revisión independiente · Fe de erratas |
+| Header fields | `Origin`, `Date:`, `Time zone`, `Environment and versions`, `Analyzed snapshot`, `Cycle`, `Version` | `Origen`, `Fecha:`, `Zona horaria`, `Entorno y versiones`, `Snapshot analizado`, `Ciclo`, `Versión` |
+| `Cycle` values | `draft`, `reviewed`, `closed` | `borrador`, `revisado`, `cerrado` |
+| Problem anchor | `**Observable symptom:**` | `**Síntoma observable:**` |
+| Branch heading | `### Branch A — occurrence: <question>` | `### Rama A — ocurrencia: <pregunta>` |
+| Branch families | occurrence · detection · scope | ocurrencia · detección · alcance |
+| Facts columns | Fact · Certainty · Evidence | Hecho · Certeza · Evidencias |
+| Stop line | `- **Stop A1.1:** actionable` | `- **Parada A1.1:** accionable` |
+| Stop values | `actionable` · `no evidence` · `outside our control` | `accionable` · `sin evidencia` · `fuera de nuestro control` |
+| Root line | `- > **ROOT A (actionable):** …` | `- > **RAÍZ A (accionable):** …` |
+| Root values | `actionable` · `not determined` · `actionable in impact mitigation` | `accionable` · `no determinada` · `accionable en la mitigación de impacto` |
+| No-action alternative | `no action because …` | `sin acción porque …` |
+| Countermeasure columns | Node · Action · Depth · Feasibility · If only this is done · Owner · Date · Status · How it is verified | Nodo · Acción · Profundidad · Viabilidad · Si solo se hace esto · Responsable · Fecha · Estado · Cómo se verifica |
+| `Depth` values | `Symptom`, `Mechanism`, `System` | `Síntoma`, `Mecanismo`, `Sistema` |
+| `Feasibility` values | `possible`, `blocked — <reason>`, `not viable — <reason>` | `posible`, `bloqueada — <motivo>`, `no viable — <motivo>` |
+| Evidence fields | `type:`, `reference:`, `captured:`, `persistent:` | `tipo:`, `referencia:`, `capturada:`, `persistente:` |
+| Declared fallback of the tree | `fallback` | `respaldo` |
+| Private reports and evidence | `reports/private/` | `reports/private/` (the same path in every language) |
+
+A report uses one vocabulary only. Mixing them (for example `[DEMOSTRADO]` inside an English report) is an R1 error, and the validator applies the same rule in both directions.
+
+The templates are written in English. A report in Spanish keeps every fixed text of the template — title, "How to read this report", the class legend of the tree — translated with the same content and the section names of the table above; nothing is added or dropped.

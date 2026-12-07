@@ -15,16 +15,17 @@ export const SETTINGS_FILE = "config.json";
 const SECTION_TEXT = {
 	en: [
 		"five-whys report language: English.",
-		"When the five-whys skill is used, write the report from `assets/en/report-template.md`",
-		"following `assets/en/report-contract.md`, with the certainty labels `[PROVEN]`,",
+		"When the five-whys skill is used, write the report from `assets/report-template.md`",
+		"following `assets/report-contract.md`, with the certainty labels `[PROVEN]`,",
 		"`[INFERRED/DEDUCED]` and `[HYPOTHESIS]`, and validate it with",
 		"`python -I <skill-dir>/scripts/validate_report.py <report> --lang en`.",
 	].join(" "),
 	es: [
-		"Idioma de los informes de five-whys: español.",
-		"Cuando se use la skill five-whys, escribe el informe desde `assets/es/report-template.md`",
-		"siguiendo `assets/es/report-contract.md`, con las etiquetas de certeza `[DEMOSTRADO]`,",
-		"`[INFERIDO/DEDUCIDO]` y `[HIPÓTESIS]`, y valídalo con",
+		"five-whys report language: Spanish.",
+		"When the five-whys skill is used, write the report in Spanish from `assets/report-template.md`",
+		"following `assets/report-contract.md` and the Spanish vocabulary of its Report language section,",
+		"with the certainty labels `[DEMOSTRADO]`,",
+		"`[INFERIDO/DEDUCIDO]` and `[HIPÓTESIS]`, and validate it with",
 		"`python -I <skill-dir>/scripts/validate_report.py <report> --lang es`.",
 	].join(" "),
 };

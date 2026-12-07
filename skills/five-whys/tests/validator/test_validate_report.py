@@ -39,8 +39,7 @@ def _locate(relative):
     raise FileNotFoundError(relative)
 
 
-TEMPLATE_EN = _locate(Path("assets") / "en" / "report-template.md")
-TEMPLATE_ES = _locate(Path("assets") / "es" / "report-template.md")
+TEMPLATE = _locate(Path("assets") / "report-template.md")
 SCRIPT = _locate(Path("scripts") / "validate_report.py")
 
 VALID_EN = FIXTURE_EN.read_text(encoding="utf-8")
@@ -94,39 +93,27 @@ FINDING_PATTERN = re.compile(r"^(ERROR|WARNING)  L(\d+)  (R\d+)  .+$", re.MULTIL
 
 _DATE_ZONE = "2026-11-13 11:00 UTC"
 
-_MARKER_VALUES = {
-    "en": (
-        (re.compile(r"zone|UTC|YYYY-MM-DD HH:MM|capture date", re.I), _DATE_ZONE),
-        (re.compile(r"^YYYY-MM-DD$"), "2026-11-13"),
-        (re.compile(r"^HH:MM$"), "10:30"),
-        (re.compile(r"^E#$|E#"), "E1"),
-        (re.compile(r"^(?:n|N)$"), "2"),
-    ),
-    "es": (
-        (re.compile(r"zona|UTC|AAAA-MM-DD HH:MM|fecha \+ zona", re.I), _DATE_ZONE),
-        (re.compile(r"^AAAA-MM-DD$"), "2026-11-13"),
-        (re.compile(r"^HH:MM$"), "10:30"),
-        (re.compile(r"^E#$|E#"), "E1"),
-        (re.compile(r"^(?:n|N)$"), "2"),
-    ),
-}
+_MARKER_VALUES = (
+    (re.compile(r"zone|UTC|YYYY-MM-DD HH:MM|capture date", re.I), _DATE_ZONE),
+    (re.compile(r"^YYYY-MM-DD$"), "2026-11-13"),
+    (re.compile(r"^HH:MM$"), "10:30"),
+    (re.compile(r"^E#$|E#"), "E1"),
+    (re.compile(r"^(?:n|N)$"), "2"),
+)
 
 TEMPLATE_MARKER = re.compile(r"<([^<>]{1,80})>")
 
-_FILLER = {"en": "sample value", "es": "valor de ejemplo"}
-
-
-def fill_template(text, language):
+def fill_template(text):
     """Replace every `<...>` marker of the template with realistic values."""
 
     def substitute(marker):
         content = marker.group(1)
         if content.startswith("a id=") or content == "/a":
             return marker.group(0)  # evidence anchors: not template markers
-        for pattern, value in _MARKER_VALUES[language]:
+        for pattern, value in _MARKER_VALUES:
             if pattern.search(content):
                 return value
-        return _FILLER[language]
+        return "sample value"
 
     filled = text
     for _ in range(2):  # second pass: nested markers already resolved inside
@@ -211,18 +198,9 @@ class BaseCases(unittest.TestCase):
         self.assertEqual(code, 2, f"stdout={out!r} stderr={err!r}")
 
     def test_raw_english_template_fails(self):
-        code, out, err = run_validator(TEMPLATE_EN.read_text(encoding="utf-8"), name=TEMPLATE_EN.name)
+        code, out, err = run_validator(TEMPLATE.read_text(encoding="utf-8"), name=TEMPLATE.name)
         self.assertEqual(code, 1, f"stdout={out!r} stderr={err!r}")
         expected = ExpectedFinding("template_marker", "en")
-        self.assertTrue(
-            [f for f in findings(out) if f[0] == expected.severity and expected.fragment in f[3]],
-            f"missing {expected.key} in:\n{out}",
-        )
-
-    def test_raw_spanish_template_fails_with_spanish_messages(self):
-        code, out, err = run_validator(TEMPLATE_ES.read_text(encoding="utf-8"), name=TEMPLATE_ES.name)
-        self.assertEqual(code, 1, f"stdout={out!r} stderr={err!r}")
-        expected = ExpectedFinding("template_marker", "es")
         self.assertTrue(
             [f for f in findings(out) if f[0] == expected.severity and expected.fragment in f[3]],
             f"missing {expected.key} in:\n{out}",
@@ -449,14 +427,9 @@ class SpanishRules(unittest.TestCase):
             f"missing {expected.key}:\n{out!r}",
         )
 
-    def test_filled_spanish_template_passes(self):
-        text = fill_template(TEMPLATE_ES.read_text(encoding="utf-8"), "es")
-        code, out, err = run_validator(text, name=TEMPLATE_ES.name)
-        self.assertEqual(code, 0, f"stderr={err!r}\nstdout={out!r}")
-
-    def test_filled_english_template_passes(self):
-        text = fill_template(TEMPLATE_EN.read_text(encoding="utf-8"), "en")
-        code, out, err = run_validator(text, name=TEMPLATE_EN.name)
+    def test_filled_template_passes(self):
+        text = fill_template(TEMPLATE.read_text(encoding="utf-8"))
+        code, out, err = run_validator(text, name=TEMPLATE.name)
         self.assertEqual(code, 0, f"stderr={err!r}\nstdout={out!r}")
 
 

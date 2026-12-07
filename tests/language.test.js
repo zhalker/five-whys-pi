@@ -87,14 +87,15 @@ test("writing an unsupported language throws and keeps the stored value", () => 
 
 test("the prompt section names the assets and the validator of the active language", () => {
 	const english = languageSection("en");
-	assert.match(english, /assets\/en\/report-template\.md/);
-	assert.match(english, /assets\/en\/report-contract\.md/);
+	assert.match(english, /assets\/report-template\.md/);
+	assert.match(english, /assets\/report-contract\.md/);
 	assert.match(english, /--lang en/);
 	assert.match(english, /\[PROVEN\]/);
 
 	const spanish = languageSection("es");
-	assert.match(spanish, /assets\/es\/report-template\.md/);
-	assert.match(spanish, /assets\/es\/report-contract\.md/);
+	assert.match(spanish, /assets\/report-template\.md/);
+	assert.match(spanish, /assets\/report-contract\.md/);
+	assert.match(spanish, /Report language section/);
 	assert.match(spanish, /--lang es/);
 	assert.match(spanish, /\[DEMOSTRADO\]/);
 });

@@ -14,7 +14,7 @@ Load this skill only when the user explicitly requests it with one of its trigge
 ## Hard Rules
 
 - Diagnose and propose countermeasures only; never apply or implement them. Implementing a countermeasure is a separate explicit request.
-- Reports are written in the language chosen with `/five-whys:lang` (English by default), from `assets/<lang>/report-template.md`, obeying `assets/<lang>/report-contract.md` (the single source of truth for that language).
+- Reports are written in the language chosen with `/five-whys:lang` (English by default), from `assets/report-template.md`, obeying `assets/report-contract.md` (the single source of truth; its "Report language" section maps the vocabulary of each language).
 - Missing data is asked, never invented. Never fabricate evidence, levels, or conclusions.
 - Never edit `.gitignore`. Warn and suggest a line; the decision is the user's.
 - Never hardcode user-specific paths, hosts, or private data in reports, evidence, or this skill.
@@ -38,7 +38,7 @@ The method pays off when the problem is recurrent, was patched more than once, r
 
 3. **Gather evidence read-only.** Investigation does not modify anything; it may delegate exploration to subagents. Before labelling a claim `[HYPOTHESIS]`, attempt one bounded verification; if it fails, open a `Q#` instead of asserting.
 
-4. **Write the report.** In the active language (`en` or `es`, see `/five-whys:lang`), from `assets/<lang>/report-template.md`, obeying `assets/<lang>/report-contract.md`. Store it at `<root>/<folder>/<topic>/reports/<YYYY-MM-DD>-<slug>.md`:
+4. **Write the report.** In the active language (`en` or `es`, see `/five-whys:lang`), from `assets/report-template.md`, obeying `assets/report-contract.md` and the vocabulary table of its "Report language" section. Store it at `<root>/<folder>/<topic>/reports/<YYYY-MM-DD>-<slug>.md`:
    - `<root>` = output of `git rev-parse --show-toplevel`, else the current working directory.
    - `<folder>` precedence: the name given in the invocation; else an existing `projects/` or `rca/` at the root; else `rca`.
    - `<topic>` from the report's Origin, proposed and editable.
@@ -61,6 +61,6 @@ Return: report path; additional files created (including evidence copies); valid
 
 ## References
 
-- `assets/<lang>/report-contract.md` — normative contract for the report format, with `lang` = `en` or `es`.
-- `assets/<lang>/report-template.md` — report skeleton to copy, in the same language.
+- `assets/report-contract.md` — normative contract for the report format, in English, with the vocabulary of both report languages.
+- `assets/report-template.md` — report skeleton to copy, in English.
 - `scripts/validate_report.py` — deterministic validator for both languages (usage in Execution Step 6).
