@@ -1,6 +1,6 @@
 {
   "name": "@zhalker/five-whys-pi",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pi package that exposes the five-whys skill and persists the language of its reports (English or Spanish).",
   "license": "MIT",
   "author": "zhalker",
