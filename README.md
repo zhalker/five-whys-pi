@@ -21,7 +21,9 @@ Update installed Pi packages with:
 pi update --extensions
 ```
 
-Alternatively, install from Git with `pi install git:github.com/zhalker/five-whys-pi` or from a local checkout with `pi install ./five_whys_pi`. A local package loads directly from its path; to switch an existing local or Git installation to npm, remove the old source with `pi remove <source>` before installing the npm package. Run `pi list` to see configured sources, then restart Pi or use `/reload`.
+Alternatively, install from Git with `pi install git:github.com/zhalker/five-whys-pi` or from a local checkout with `pi install ./five_whys_pi`. A local package loads directly from its path.
+
+To switch an existing installation to npm, first run `pi list` to find its source and scope. Remove a user-scoped source with `pi remove <source>`, or a project-scoped source with `pi remove <source> --local`. Then install the npm package and restart Pi or use `/reload`.
 
 ## Choose the report language
 
