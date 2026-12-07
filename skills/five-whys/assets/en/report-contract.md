@@ -1,0 +1,83 @@
+# Contract: five-whys report (root-cause analysis)
+
+## Purpose
+
+A five-whys report documents the root-cause analysis of a problem in a way that makes every statement verifiable: what is proven links to openable evidence, what is inferred states where it is deduced from, and hypotheses are never presented as roots. The goal is that another person — or you, six months from now — can reconstruct the reasoning, audit it, and trust only what is proven.
+
+## When to use it (and when not to)
+
+| Use when | Do not use when |
+|---|---|
+| Recurrent problem, or one already patched more than once | There is an active incident: mitigate first, analyze later |
+| The fix "smells like a patch" of the symptom | Obvious local deterministic bug (typo, hardcoded value) |
+| There are unverified hypotheses about the cause | Only need to record what changed (that goes to the commit/PR) |
+| High impact: data, security, customers | |
+
+## Report structure
+
+Fixed order. `O` = mandatory, `O*` = mandatory if applicable (marked "not applicable" only if it is structurally impossible), `X` = optional.
+
+| # | Section | Type | What it contains |
+|---|---|---|---|
+| 1 | Header `# Five whys: <symptom>` + metadata | O | Origin (project or topic the report comes from; repo/path; ticket/customer/session that originated it) · Date · Time zone · Environment and versions · Analyzed snapshot (commit/sha) · Cycle: `draft \| reviewed \| closed` · Version N (from: <previous version>) |
+| 2 | Short answer | O | 3-5 lines: roots and the main action |
+| 3 | How to read this report | O | Fixed text copied from the template; it is not rewritten |
+| 4 | Problem | O | Observable symptom, minimal reproduction, scope / out of scope, previous findings reconciled |
+| 5 | Timeline | X | Only if there are events with a time |
+| 6 | Facts | O | Table: F# \| Fact \| Certainty \| Evidence |
+| 7 | Tree | O | Mermaid diagram; only IDs and short titles |
+| 8 | Branches | O | Families: occurrence, detection, scope. "Why?" levels with certainty and anchors; stop reason; ROOT per branch |
+| 9 | What is not the cause | O* | Discarded hypotheses, with the evidence that discards them |
+| 10 | Open questions | O* | Table: Q# \| Question \| How to verify it \| Which branch/node it blocks |
+| 11 | Countermeasures | O | Table: C# \| Node \| Action \| Depth \| Feasibility \| If only this is done \| Owner \| Date \| Status \| How it is verified |
+| 12 | Side findings | X | Security, data, other topics discovered |
+| 13 | Customer response | X | Customer tickets only; separated from internal analysis, without jargon or internal data |
+| 14 | Independent review | O* | Who reviewed, reviewed snapshot/hash, rounds, findings by ID and resolution, scope of the approval |
+| 15 | Errata | O* | Date \| ID \| Retracted statement (struck through) \| Correction \| Reason |
+| 16 | Evidence | O | Table/list: `<a id="eN"></a>` E# · type · reference · captured · persistent copy if volatile |
+
+## Normative rules
+
+**R1 — Three certainty labels, closed.** Every statement (fact, branch level, root, countermeasure premise) carries exactly one of these labels, with this exact spelling: `[PROVEN]`, `[INFERRED/DEDUCED]`, `[HYPOTHESIS]`. No other exists. Prohibited past variants: `[Proved]`, `[Demonstrated]`, `[Deduced]`, `[CODE]`, `[GIT]`, `[TEST]`, `[USER]`, `[OPEN]`, `[Pending]`, `Fact:`, `Inference:`, and any label with an emoji. What is "pending verification" goes to Open questions, not as a label. The TYPE of evidence (code, git, log, …) is an attribute of the entry in Evidence, never a certainty label.
+
+**R2 — [PROVEN] requires an anchor to evidence.** Every `[PROVEN]` must link by anchor to one or more Evidence entries (`[E3](#e3)`) and that evidence must be openable or reproducible. Without evidence, nothing can be said to be proven: it is downgraded to `[INFERRED/DEDUCED]` or `[HYPOTHESIS]`. Every `[INFERRED/DEDUCED]` must name the facts/evidence it derives from (F#/E#). A `[HYPOTHESIS]` is never a root: if a branch ends in a hypothesis, its root is "not determined" and opens a Q# in Open questions.
+
+**R3 — Two separate axes.** Certainty (R1) and correction depth are independent axes; they are never mixed. Countermeasure depth: `Symptom` (covers the specific case) · `Mechanism` (fixes the failing part) · `System` (closes the class of failure).
+
+**R4 — No fixed depth.** The "5" of "5 whys" is a name, not a limit. Each branch stops when it reaches a verifiable and actionable root (`actionable`), when evidence runs out (`no evidence`), or when the cause is outside our control (`outside our control`; in that case, ask why it affected us so much). Each branch declares its stop reason. No levels are invented to reach five; do not stop at a vague or philosophical answer ("because the business is in a hurry"): the previous level is usually the actionable one.
+
+**R5 — Every level is a "why?".** Evaluations ("was it a mistake to choose X?") are not branch levels: they go to Countermeasures or Side findings.
+
+**R6 — Graphics first, Mermaid mandatory.** Diagrams must be Mermaid (```` ```mermaid flowchart ````) rendered with boxes and rounded nodes ("balloons"). ASCII/ANSI is not allowed except as an explicit fallback if the target viewer does not render Mermaid (and then it is indicated). Style the nodes by certainty with `classDef` (e.g. proven solid, inferred dashed, hypothesis dotted/grey) and mark the roots. The reference example is in the Tree section of the template (`flowchart` with boxes, rounded nodes or `[( )]`, and the root highlighted with `stroke:#c00`). Diagrams are small: IDs and short titles, without repeating the branch text.
+
+**R7 — Origin mandatory.** The header always states the project or topic the report comes from, the repo/path, and the ticket, customer or session that originated the report.
+
+**R8 — Cycle does not certify validity.** The `Cycle` field only states the lifecycle state (`draft | reviewed | closed`). It must not assert validity ("Verified…"): validity is demonstrated in the body of the report.
+
+**R9 — Approval by snapshot.** Independent review approves a specific snapshot (hash). A restructured or new version returns to `draft` until a new review. The review section records the snapshot hash, rounds, findings by ID with their resolution, and the scope of the approval: approving does not certify the whole theory. A new version must carry the review record, or declare that it is not reviewed.
+
+**R10 — No appendices after the conclusion.** New information goes into its corresponding section, the version is bumped (header: Version N, from: <previous version>) and the invalidated statements are retracted in Errata (struck through, citing the ID of the finding that invalidated them).
+
+**R11 — Every actionable root has a countermeasure.** Every actionable root has at least one countermeasure, or an explicit statement "no action because…". Each countermeasure points to its Node (branch ID).
+
+**R12 — Evidence survives the analysis.** Every evidence records the date and time zone of capture. Volatile sources (logs that rotate or truncate, live DB state) require a persistent copy (e.g. `evidence/…` next to the report). Never paste secrets or credentials into evidence: reference only their location.
+
+**R13 — Reconciliation of previous findings.** Findings from previous reports or conversations are reconciled explicitly in Problem: each one is incorporated or discarded with a reason. Nothing true is silently lost.
+
+**R14 — Persistent storage; what is private is not published.** Reports live in a persistent location with the path `<root>/<folder>/<topic>/reports/<YYYY-MM-DD>-<slug>.md`, where `<root>` is the repository root (or the current directory if there is no repository), `<folder>` is `rca` by default — or the name the user chooses; if a folder with a previous convention already exists at the root (e.g. `projects/`), that name is respected — and `<topic>` identifies the topic of the analysis. Persistent copies of volatile evidence go in `<topic>/reports/evidence/<slug>/` (in `<topic>/reports/private/evidence/<slug>/` if the report is private). Never in Downloads or in temporary folders. A report with private or sensitive data (customers, people, internal domains or IPs, server paths, credentials or their location) goes in `<topic>/reports/private/<YYYY-MM-DD>-<slug>.md`, which must be git-ignored: it is kept locally and neither versioned nor published. Only a report without private data, or anonymized, is versioned. If the private report is not git-ignored, a warning is issued and the line to add to `.gitignore` is suggested; adding that line is the user's decision (`.gitignore` is never edited automatically).
+
+**R15 — Independent review recommended for high impact.** For high-impact reports, blind independent review by two reviewers is recommended: in 4 previous cases, statements falsely labelled as proven were detected in 3. That blind review is executed **only** with the Judgment Day skill (`gentle-ai-judgment-day`): its two blind judges (`jd-judge-a` and `jd-judge-b`) are launched in parallel against the report, and the controller canonicalizes the findings. Do not use code-review mechanisms for this: `gentle-ai-verify` (requires a declared high-risk code item) or `gentle-ai-worker` (a writer); both correctly refuse a documentation target.
+
+## Pre-publication checklist
+
+- [ ] Every statement carries one of the three exact labels (R1), with no prohibited labels.
+- [ ] Every `[PROVEN]` links by anchor to openable or reproducible evidence (`[EN](#en)`) (R2).
+- [ ] All anchors in the document resolve: each `(#eN)` has its `<a id="eN">`.
+- [ ] Diagrams are Mermaid with `classDef` by certainty, not ASCII (R6).
+- [ ] Each branch declares its stop reason and its ROOT (actionable | not determined) (R4).
+- [ ] Every actionable root has a countermeasure or "no action because…" (R11).
+- [ ] The Origin header is complete and the Cycle does not assert validity (R7, R8).
+- [ ] No secrets or credentials in the text or in the evidence; what is volatile has a persistent copy (R12).
+- [ ] Previous findings are reconciled in Problem (R13).
+- [ ] The report is in a persistent location (`<folder>/<topic>/reports/<YYYY-MM-DD>-<slug>.md`); if it has private data, it is in `reports/private/`, is neither versioned nor published, and if it is not git-ignored the user has been warned without editing `.gitignore` (R14).
+- [ ] If it is a new version: Errata updated and review state carried over or declared (R9, R10).
