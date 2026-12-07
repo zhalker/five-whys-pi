@@ -76,6 +76,7 @@ CATALOGUE_EN = {
     "evidence_without_date": ("ERROR", "R12", "date and time zone"),
     "evidence_without_capture": ("ERROR", "R12", "capture value"),
     "secret_in_private_es": ("WARNING", "R12", "secreto"),
+    "fallback_not_declared": ("ERROR", "R6", "mermaid"),
 }
 
 # Message catalogue for Spanish reports.
@@ -563,7 +564,7 @@ class CodeRabbitFollowUp(unittest.TestCase):
         text = text.replace(
             "Mark as `root` the nodes that conclude as ROOT in Branches.",
             "Mark as `root` the nodes that conclude as ROOT in Branches."
-            " ASCII fallback because the target viewer cannot render mermaid.",
+            " fallback: the target viewer cannot render mermaid.",
             1,
         )
         self.assertNotEqual(text, VALID_EN)
@@ -603,6 +604,74 @@ class CodeRabbitFollowUp(unittest.TestCase):
         self.assertFalse([line for line in out.splitlines() if line.startswith("ERROR")], f"stdout={out!r}")
         self.assertEqual(code, 0, f"stdout={out!r} stderr={err!r}")
         self.assertTrue(matches, f"missing {expected.key}:\n{out!r}")
+
+
+class CodeRabbitSecondRound(unittest.TestCase):
+    """Cases from the second CodeRabbit review."""
+
+    def test_a_bare_mention_of_fallback_does_not_declare_one(self):
+        text = VALID_EN.replace("```mermaid", "```text", 1)
+        text = text.replace(
+            "Mark as `root` the nodes that conclude as ROOT in Branches.",
+            "Mark as `root` the nodes that conclude as ROOT in Branches."
+            " No fallback is needed; the viewer supports Mermaid.",
+            1,
+        )
+        self.assertNotEqual(text, VALID_EN)
+        code, out, err = run_validator(text, name=FIXTURE_EN.name)
+        self.assertEqual(code, 1, f"stdout={out!r} stderr={err!r}")
+        expected = ExpectedFinding("fallback_not_declared", "en")
+        self.assertTrue(
+            [f for f in findings(out) if f[0] == "ERROR" and f[2] == "R6" and expected.fragment in f[3]],
+            f"a plain mention must not exempt the section:\n{out!r}",
+        )
+
+    def test_navigation_anchor_outside_evidence_is_ignored(self):
+        text = VALID_EN.replace(
+            "**Scope:** the collection step and its access order.",
+            '<a id="details"></a> **Scope:** the collection step and its access order.',
+            1,
+        )
+        self.assertNotEqual(text, VALID_EN)
+        code, out, err = run_validator(text, name=FIXTURE_EN.name)
+        self.assertEqual(code, 0, f"stdout={out!r} stderr={err!r}")
+
+    def test_evidence_as_a_table_with_a_capture_column(self):
+        table = (
+            "| Entry | Type | Captured |\n"
+            "|---|---|---|\n"
+            '| <a id="e1"></a> **E1** | code | 2026-11-13 10:30 UTC |\n'
+            '| <a id="e2"></a> **E2** | measurement | 2026-11-13 11:00 UTC |'
+        )
+        old_entries = (
+            "- <a id=\"e1\"></a> **E1** · type: code · reference: `demo/app/collector.php:42@a1b2c3d` · captured: 2026-11-13 10:30 UTC · persistent: n/a (stable source in the snapshot).\n"
+            "- <a id=\"e2\"></a> **E2** · type: measurement · reference: profile output of the sample batch · captured: 2026-11-13 11:00 UTC · persistent: yes.\n"
+        )
+        text = VALID_EN.replace(old_entries, table, 1)
+        self.assertNotEqual(text, VALID_EN, "the evidence section was not replaced")
+        code, out, err = run_validator(text, name=FIXTURE_EN.name)
+        self.assertEqual(code, 0, f"stdout={out!r} stderr={err!r}")
+
+    def test_evidence_table_row_without_capture_value(self):
+        table = (
+            "| Entry | Type | Captured |\n"
+            "|---|---|---|\n"
+            '| <a id="e1"></a> **E1** | code | 2026-11-13 10:30 UTC |\n'
+            '| <a id="e2"></a> **E2** | measurement | |'
+        )
+        old_entries = (
+            "- <a id=\"e1\"></a> **E1** · type: code · reference: `demo/app/collector.php:42@a1b2c3d` · captured: 2026-11-13 10:30 UTC · persistent: n/a (stable source in the snapshot).\n"
+            "- <a id=\"e2\"></a> **E2** · type: measurement · reference: profile output of the sample batch · captured: 2026-11-13 11:00 UTC · persistent: yes.\n"
+        )
+        text = VALID_EN.replace(old_entries, table, 1)
+        self.assertNotEqual(text, VALID_EN)
+        code, out, err = run_validator(text, name=FIXTURE_EN.name)
+        self.assertEqual(code, 1, f"stdout={out!r} stderr={err!r}")
+        expected = ExpectedFinding("evidence_without_date", "en")
+        self.assertTrue(
+            [f for f in findings(out) if f[0] == "ERROR" and f[2] == "R12" and expected.fragment in f[3]],
+            f"an empty capture cell must fail:\n{out!r}",
+        )
 
 
 if __name__ == "__main__":

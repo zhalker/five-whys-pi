@@ -118,6 +118,7 @@ EN = {
     },
     "cycles": ("draft", "reviewed", "closed"),
     "captured": "captured:",
+    "captured_field": "captured",
     "private_segment": "private",
     "fallback": "fallback",
     "columns": {"node": "Node", "depth": "Depth", "feasibility": "Feasibility"},
@@ -202,6 +203,7 @@ ES = {
     },
     "cycles": ("borrador", "revisado", "cerrado"),
     "captured": "capturada:",
+    "captured_field": "capturada",
     "private_segment": "private",
     "fallback": "respaldo",
     "columns": {"node": "Nodo", "depth": "Profundidad", "feasibility": "Viabilidad"},
@@ -440,7 +442,7 @@ def validate(text, path, forced_language=None):
     _check_tree(lines, section_index, v, emit, say)
 
     # --- Evidence: date and time zone (R12) ---------------------------------------
-    _check_evidence(lines, v, emit, say)
+    _check_evidence(lines, section_index, v, emit, say)
 
     # --- Secrets (R12) ---------------------------------------------------------------
     in_private = any(p.lower() == v["private_segment"] for p in Path(path).parts)
@@ -665,7 +667,7 @@ def _check_tree(lines, section_index, v, emit, say):
         return
     body = lines[span[0] - 1: span[1]]
     declared_fallback = re.search(
-        r"\b" + re.escape(v["fallback"]) + r"\b", "\n".join(body), re.I
+        r"\b" + re.escape(v["fallback"]) + r"\s*:", "\n".join(body), re.I
     )
     fences = [(span[0] + k, ln) for k, ln in enumerate(body) if ln.strip().startswith("```")]
     if not declared_fallback:
@@ -681,15 +683,39 @@ def _check_tree(lines, section_index, v, emit, say):
             emit("ERROR", i, "R6", say("ascii"))
 
 
-def _check_evidence(lines, v, emit, say):
+def _check_evidence(lines, section_index, v, emit, say):
     token = v["captured"]
-    for i, line in enumerate(lines, 1):
-        if not ANCHOR_DEF_RE.search(line):
+    span = _section_range(section_index, v["sections"][7])
+    if span[0] > len(lines):
+        return
+    # An evidence table carries the capture value in a column instead of a field.
+    capture_column = None
+    for line in lines[span[0] - 1: span[1]]:
+        if not line.strip().startswith("|"):
             continue
-        if token not in line:
+        cells = [c.strip().strip(":").lower() for c in line.strip().strip("|").split("|")]
+        for idx, cell in enumerate(cells):
+            if v["captured_field"] in cell:
+                capture_column = idx
+                break
+        if capture_column is not None:
+            break
+    for i, line in enumerate(lines, 1):
+        # Only entries of the Evidence section are evidence; a navigation anchor
+        # elsewhere in the report is not.
+        if not span[0] <= i <= span[1] or not ANCHOR_DEF_RE.search(line):
+            continue
+        if token in line:
+            value = line.split(token, 1)[1].split(" · ", 1)[0]
+        elif capture_column is not None and line.strip().startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if capture_column >= len(cells):
+                emit("ERROR", i, "R12", say("evidence_capture"))
+                continue
+            value = cells[capture_column]
+        else:
             emit("ERROR", i, "R12", say("evidence_capture"))
             continue
-        value = line.split(token, 1)[1].split(" · ", 1)[0]
         date = re.search(r"\d{4}-\d{2}-\d{2}", value)
         zone = re.search(r"[A-Za-zÀ-ÿ]+/[A-Za-z0-9_+\-]+", value) or re.search(r"\bUTC\b", value)
         if not date or not zone:

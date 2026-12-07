@@ -91,7 +91,8 @@ The contract above is written in English and is the only normative document. A r
 | Title | `# Five whys: <symptom>` | `# Porqués: <síntoma>` |
 | Certainty labels | `[PROVEN]`, `[INFERRED/DEDUCED]`, `[HYPOTHESIS]` | `[DEMOSTRADO]`, `[INFERIDO/DEDUCIDO]`, `[HIPÓTESIS]` |
 | Mandatory sections, in order | Short answer · How to read this report · Problem · Facts · Tree · Branches · Countermeasures · Evidence | Respuesta corta · Cómo leer este informe · Problema · Hechos · Árbol · Ramas · Contramedidas · Evidencias |
-| Optional sections | Timeline · What is not the cause · Open questions · Side findings · Customer response · Independent review · Errata | Cronología · Qué no es la causa · Preguntas abiertas · Hallazgos colaterales · Respuesta al cliente · Revisión independiente · Fe de erratas |
+| Optional sections | Timeline · Side findings · Customer response | Cronología · Hallazgos colaterales · Respuesta al cliente |
+| Mandatory if applicable (`O*`) | What is not the cause · Open questions · Independent review · Errata | Qué no es la causa · Preguntas abiertas · Revisión independiente · Fe de erratas |
 | Header fields | `Origin`, `Date:`, `Time zone`, `Environment and versions`, `Analyzed snapshot`, `Cycle`, `Version` | `Origen`, `Fecha:`, `Zona horaria`, `Entorno y versiones`, `Snapshot analizado`, `Ciclo`, `Versión` |
 | `Cycle` values | `draft`, `reviewed`, `closed` | `borrador`, `revisado`, `cerrado` |
 | Problem anchor | `**Observable symptom:**` | `**Síntoma observable:**` |
@@ -109,6 +110,11 @@ The contract above is written in English and is the only normative document. A r
 | Evidence fields | `type:`, `reference:`, `captured:`, `persistent:` | `tipo:`, `referencia:`, `capturada:`, `persistente:` |
 | Declared fallback of the tree | `fallback` | `respaldo` |
 | Private reports and evidence | `reports/private/` | `reports/private/` (the same path in every language) |
+
+Two conventions are part of the vocabulary:
+
+- A declared tree fallback is written as `fallback: <reason the viewer cannot render Mermaid>` (`respaldo: <motivo>` in Spanish). A bare mention of the word does not declare anything; the label form is what exempts the section from the Mermaid requirement.
+- Evidence is written as a list entry (`- <a id="e1"></a> **E1** · type: … · captured: …`) or as a table with the same fields as columns, including a capture column. In both forms every entry carries the capture date and its time zone.
 
 A report uses one vocabulary only. Mixing them (for example `[DEMOSTRADO]` inside an English report) is an R1 error, and the validator applies the same rule in both directions.
 
