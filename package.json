@@ -1,0 +1,42 @@
+{
+  "name": "@zhalker/five-whys-pi",
+  "version": "0.1.0",
+  "description": "Pi package that exposes the five-whys skill and persists the language of its reports (English or Spanish).",
+  "license": "MIT",
+  "author": "zhalker",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhalker/five-whys-pi.git"
+  },
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi",
+    "five-whys",
+    "root-cause",
+    "rca",
+    "skill"
+  ],
+  "files": [
+    "extensions",
+    "src",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/index.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "scripts": {
+    "test": "node --test tests/language.test.js && python -I skills/five-whys/tests/validator/test_validate_report.py"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  }
+}

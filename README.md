@@ -4,7 +4,7 @@ Pi package that exposes the [`five-whys`](skills/five-whys/SKILL.md) skill and s
 
 Two things ship together:
 
-- **The skill.** A branched 5-Whys root-cause method with a normative contract, a report template in English and in Spanish, and a deterministic validator.
+- **The skill.** A branched 5-Whys root-cause method with one normative contract in English, a report template and a deterministic validator that accepts reports in English or in Spanish.
 - **A small extension.** It persists the report language and tells the model which assets and which validator invocation that language means.
 
 ## Install
@@ -22,13 +22,13 @@ pi install ./five_whys_pi
 ```text
 /five-whys:lang            # show the current language (same as /five-whys:lang status)
 /five-whys:lang en         # reports in English (default)
-/five-whys:lang es         # informes en español
+/five-whys:lang es         # reports in Spanish
 ```
 
 - The preference is stored in `~/.pi/agent/five-whys/config.json` as `{"language": "en"}` and survives sessions.
 - A missing, unreadable or invalid file resolves to `en` and never breaks a session.
 - An unsupported value is rejected with a warning and leaves the stored preference untouched.
-- While the skill is loaded, the extension adds one short prompt section naming the active language, its `assets/<lang>/` pair and the `--lang` value to validate with. A session that never loads the skill gets nothing extra.
+- While the skill is loaded, the extension adds one short prompt section naming the active language, its vocabulary and the `--lang` value to validate with. A session that never loads the skill gets nothing extra.
 
 ## The skill itself
 
@@ -36,12 +36,10 @@ pi install ./five_whys_pi
 skills/five-whys/
 ├── SKILL.md
 ├── assets/
-│   ├── en/report-contract.md   normative contract (R1-R15)
-│   ├── en/report-template.md   report skeleton
-│   ├── es/report-contract.md
-│   └── es/report-template.md
-├── scripts/validate_report.py  deterministic validator
-└── tests/validator/            fixtures and tests for both languages
+│   ├── report-contract.md     normative contract (R1-R15) + vocabulary of both languages
+│   └── report-template.md     report skeleton
+├── scripts/validate_report.py deterministic validator
+└── tests/validator/           fixtures and tests for both report languages
 ```
 
 Validate a report:
