@@ -9,13 +9,19 @@ Two things ship together:
 
 ## Install
 
+Install from npm:
+
 ```bash
-pi install git:github.com/zhalker/five-whys-pi
-# or, from a local checkout:
-pi install ./five_whys_pi
+pi install npm:@zhalker/five-whys-pi
 ```
 
-`pi update --extensions` reconciles the installation afterwards. A package that only ships skills and a light extension has no runtime dependencies, so the update is a checkout refresh.
+Update installed Pi packages with:
+
+```bash
+pi update --extensions
+```
+
+Alternatively, install from Git with `pi install git:github.com/zhalker/five-whys-pi` or from a local checkout with `pi install ./five_whys_pi`. A local package loads directly from its path; to switch an existing local or Git installation to npm, remove the old source with `pi remove <source>` before installing the npm package. Run `pi list` to see configured sources, then restart Pi or use `/reload`.
 
 ## Choose the report language
 
