@@ -77,6 +77,7 @@ CATALOGUE_EN = {
     "evidence_without_capture": ("ERROR", "R12", "capture value"),
     "secret_in_private_es": ("WARNING", "R12", "secreto"),
     "fallback_not_declared": ("ERROR", "R6", "mermaid"),
+    "evidence_target": ("ERROR", "R2", "Evidence section"),
 }
 
 # Message catalogue for Spanish reports.
@@ -671,6 +672,72 @@ class CodeRabbitSecondRound(unittest.TestCase):
         self.assertTrue(
             [f for f in findings(out) if f[0] == "ERROR" and f[2] == "R12" and expected.fragment in f[3]],
             f"an empty capture cell must fail:\n{out!r}",
+        )
+
+
+class CodeRabbitThirdRound(unittest.TestCase):
+    """Cases from the third CodeRabbit review."""
+
+    ENTRIES = (
+        "- <a id=\"e1\"></a> **E1** · type: code · reference: `demo/app/collector.php:42@a1b2c3d` · captured: 2026-11-13 10:30 UTC · persistent: n/a (stable source in the snapshot).\n"
+        "- <a id=\"e2\"></a> **E2** · type: measurement · reference: profile output of the sample batch · captured: 2026-11-13 11:00 UTC · persistent: yes.\n"
+    )
+
+    def test_capture_column_is_not_inferred_from_a_data_row(self):
+        table = (
+            "| Entry | Type | Reference | Persistent |\n"
+            "|---|---|---|---|\n"
+            '| <a id="e1"></a> **E1** | code | captured-output-2026-11-13-UTC.txt | n/a |\n'
+            '| <a id="e2"></a> **E2** | measurement | profile.txt | yes |'
+        )
+        text = VALID_EN.replace(self.ENTRIES, table, 1)
+        self.assertNotEqual(text, VALID_EN, "the evidence section was not replaced")
+        code, out, err = run_validator(text, name=FIXTURE_EN.name)
+        self.assertEqual(code, 1, f"a table without a capture column must fail:\n{out!r}")
+        expected = ExpectedFinding("evidence_without_capture", "en")
+        self.assertTrue(
+            [f for f in findings(out) if f[0] == "ERROR" and f[2] == "R12" and expected.fragment in f[3]],
+            f"missing capture finding:\n{out!r}",
+        )
+
+    def test_each_table_uses_its_own_capture_column(self):
+        table = (
+            "| Entry | Type | Captured | Reference |\n"
+            "|---|---|---|---|\n"
+            '| <a id="e1"></a> **E1** | code | 2026-11-13 10:30 UTC | a.txt |\n'
+            "\n"
+            "| Entry | Type | Reference | Captured |\n"
+            "|---|---|---|---|\n"
+            '| <a id="e2"></a> **E2** | measurement | snapshot-2026-11-13-UTC.log | |'
+        )
+        text = VALID_EN.replace(self.ENTRIES, table, 1)
+        self.assertNotEqual(text, VALID_EN, "the evidence section was not replaced")
+        code, out, err = run_validator(text, name=FIXTURE_EN.name)
+        self.assertEqual(code, 1, f"the second table's empty capture must fail:\n{out!r}")
+        expected = ExpectedFinding("evidence_without_date", "en")
+        self.assertTrue(
+            [
+                f for f in findings(out)
+                if f[0] == "ERROR" and f[2] == "R12" and expected.fragment in f[3]
+                and f[1] == line_of(text, "**E2**")
+            ],
+            f"missing capture finding on the E2 row:\n{out!r}",
+        )
+
+    def test_navigation_anchor_cannot_satisfy_an_evidence_citation(self):
+        text = VALID_EN.replace(self.ENTRIES.split("\n")[0] + "\n", "", 1)
+        text = text.replace(
+            "**Scope:** the collection step and its access order.",
+            '<a id="e1"></a> **Scope:** the collection step and its access order.',
+            1,
+        )
+        self.assertNotEqual(text, VALID_EN, "the evidence entry was not removed")
+        code, out, err = run_validator(text, name=FIXTURE_EN.name)
+        self.assertEqual(code, 1, f"an anchor outside Evidence must not satisfy a citation:\n{out!r}")
+        expected = ExpectedFinding("evidence_target", "en")
+        self.assertTrue(
+            [f for f in findings(out) if f[0] == "ERROR" and f[2] == "R2" and expected.fragment in f[3]],
+            f"missing evidence-target finding:\n{out!r}",
         )
 
 

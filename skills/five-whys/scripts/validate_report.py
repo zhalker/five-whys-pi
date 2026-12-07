@@ -135,6 +135,7 @@ EN = {
         "root_label": "the root statement {node} carries {count} certainty labels; it must carry exactly one",
         "dangling": 'anchor to missing evidence: (#{target}); <a id="{target}"> is missing in Evidence',
         "proven_anchor": "[PROVEN] without an anchor to evidence [E#](#e#) on the same line",
+        "evidence_target": "the [PROVEN] citation does not resolve to an entry in the Evidence section",
         "inferred_citation": "[INFERRED/DEDUCED] without a derivation citation: it must name which F# or E# it derives from",
         "uncited": 'evidence <a id="{target}"> is never cited in the body of the report',
         "depth": "invalid Depth: «{value}»; use Symptom, Mechanism or System",
@@ -220,6 +221,7 @@ ES = {
         "root_label": "el enunciado de raíz {node} lleva {count} etiquetas de certeza; debe llevar exactamente una",
         "dangling": 'ancla a evidencia inexistente: (#{target}); falta <a id="{target}"> en Evidencias',
         "proven_anchor": "[DEMOSTRADO] sin ancla a evidencia [E#](#e#) en la misma línea",
+        "evidence_target": "la cita de [DEMOSTRADO] no resuelve a una entrada de la sección Evidencias",
         "inferred_citation": "[INFERIDO/DEDUCIDO] sin cita de derivación: debe nombrar de qué F# o E# deriva",
         "uncited": 'evidencia <a id="{target}"> sin citar en el cuerpo del informe',
         "depth": "Profundidad inválida: «{value}»; usar Síntoma, Mecanismo o Sistema",
@@ -398,9 +400,13 @@ def validate(text, path, forced_language=None):
     # --- Anchors, derivation, hypotheses (R2) ----------------------------------
     defined = set()
     referenced = []
+    evidence_span = _section_range(section_index, v["sections"][7])
+    evidence_defined = set()
     for i, line in enumerate(lines, 1):
         for m in ANCHOR_DEF_RE.finditer(line):
             defined.add(m.group(1))
+            if evidence_span[0] <= i <= evidence_span[1]:
+                evidence_defined.add(m.group(1))
     proven_label = f"[{active[0]}]"
     inferred_label = f"[{active[1]}]"
     hypothesis_label = f"[{active[2]}]"
@@ -414,6 +420,10 @@ def validate(text, path, forced_language=None):
                 emit("ERROR", i, "R2", say("dangling", target=target))
         if proven_label in line and not re.search(r"\[E\d+\]\(#e[0-9_\-]+\)", line):
             emit("ERROR", i, "R2", say("proven_anchor"))
+        elif proven_label in line:
+            cited = ANCHOR_REF_RE.findall(line)
+            if not any(target in evidence_defined for target in cited):
+                emit("ERROR", i, "R2", say("evidence_target"))
         if inferred_label in line and not re.search(r"\b[FE]\d", line.split(inferred_label, 1)[1]):
             emit("ERROR", i, "R2", say("inferred_citation"))
 
@@ -689,17 +699,9 @@ def _check_evidence(lines, section_index, v, emit, say):
     if span[0] > len(lines):
         return
     # An evidence table carries the capture value in a column instead of a field.
-    capture_column = None
-    for line in lines[span[0] - 1: span[1]]:
-        if not line.strip().startswith("|"):
-            continue
-        cells = [c.strip().strip(":").lower() for c in line.strip().strip("|").split("|")]
-        for idx, cell in enumerate(cells):
-            if v["captured_field"] in cell:
-                capture_column = idx
-                break
-        if capture_column is not None:
-            break
+    # Each table is read from its own header row, never from a data row and never
+    # inherited from a previous table.
+    columns = _capture_column_map(lines, span, v["captured_field"])
     for i, line in enumerate(lines, 1):
         # Only entries of the Evidence section are evidence; a navigation anchor
         # elsewhere in the report is not.
@@ -707,12 +709,13 @@ def _check_evidence(lines, section_index, v, emit, say):
             continue
         if token in line:
             value = line.split(token, 1)[1].split(" · ", 1)[0]
-        elif capture_column is not None and line.strip().startswith("|"):
+        elif columns.get(i) is not None and line.strip().startswith("|"):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if capture_column >= len(cells):
+            index = columns[i]
+            if index >= len(cells):
                 emit("ERROR", i, "R12", say("evidence_capture"))
                 continue
-            value = cells[capture_column]
+            value = cells[index]
         else:
             emit("ERROR", i, "R12", say("evidence_capture"))
             continue
@@ -720,6 +723,36 @@ def _check_evidence(lines, section_index, v, emit, say):
         zone = re.search(r"[A-Za-zÀ-ÿ]+/[A-Za-z0-9_+\-]+", value) or re.search(r"\bUTC\b", value)
         if not date or not zone:
             emit("ERROR", i, "R12", say("evidence_date_zone" if not date else "evidence_zone"))
+
+
+def _is_separator(line):
+    if not line.strip().startswith("|"):
+        return False
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    return bool(cells) and all(set(c) <= {"-", ":", " "} and c for c in cells)
+
+
+def _capture_column_map(lines, span, field):
+    """Map each table row inside the span to its own table's capture column."""
+    result = {}
+    current = None
+    inside_table = False
+    for i in range(span[0], span[1] + 1):
+        line = lines[i - 1]
+        if not line.strip().startswith("|"):
+            current = None
+            inside_table = False
+            continue
+        if _is_separator(line):
+            continue
+        if not inside_table and i < span[1] and _is_separator(lines[i]):
+            cells = [c.strip().strip(":").lower() for c in line.strip().strip("|").split("|")]
+            current = next((idx for idx, cell in enumerate(cells) if cell == field), None)
+            inside_table = True
+            result[i] = current
+            continue
+        result[i] = current
+    return result
 
 
 if __name__ == "__main__":
