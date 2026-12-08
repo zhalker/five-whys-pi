@@ -77,7 +77,7 @@ Families: **occurrence** ("why did it happen?") · **detection** ("why was it no
 ### Branch B — detection: why was it not seen before?
 
 - **B1** Why was it not detected? → the batches in the previous tests were small. [HYPOTHESIS]
-  - **Stop B1:** no evidence
+  - **Stop B1:** out of scope — historical test records are excluded from the agreed scope
   - > **ROOT B (not determined):** ends in a hypothesis → opens Q1. [HYPOTHESIS]
 
 ## What is not the cause
