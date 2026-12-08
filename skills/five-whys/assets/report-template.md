@@ -85,6 +85,8 @@ Families: **occurrence** ("why did it happen?") · **detection** ("why was it no
   - **Stop A2:** no evidence
   - > **ROOT A2 (not determined):** ends in hypothesis → opens Q<n>. [HYPOTHESIS]
 
+For an agreed investigation boundary, use `out of scope — <what was excluded and why>` as the stop reason and retain the last supported in-scope finding. This does not imply the excluded cause is outside our control. Ask another why when its answer could change the diagnosis or a countermeasure within scope.
+
 ### Branch B — detection: <family question>
 
 (optional — delete if it does not apply)

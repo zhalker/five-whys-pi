@@ -784,5 +784,32 @@ class CodeRabbitFourthRound(unittest.TestCase):
         self.assertEqual(code, 0, f"a formatted Spanish header must be accepted:\n{out!r} {err!r}")
 
 
+class ScopeStopReasons(unittest.TestCase):
+    def test_supported_and_invalid_stop_reasons_in_both_languages(self):
+        cases = (
+            (VALID_EN, FIXTURE_EN.name, "**Stop A1.1:** actionable", "**Stop A1.1:** ",
+             ("actionable", "no evidence", "outside our control — provider policy", "outside our control → provider policy", "out of scope — broker policy excluded by the agreed scope")),
+            (VALID_ES, FIXTURE_ES.name, "**Parada A1.1:** accionable", "**Parada A1.1:** ",
+             ("accionable", "sin evidencia", "fuera de nuestro control — política del proveedor", "fuera de nuestro control → política del proveedor", "fuera de alcance — política del broker excluida del alcance acordado")),
+        )
+        for original, name, old, prefix, reasons in cases:
+            self.assertIn(old, original)
+            for reason in reasons:
+                with self.subTest(name=name, reason=reason):
+                    code, out, err = run_validator(original.replace(old, prefix + reason, 1), name=name)
+                    self.assertEqual((code, out, err), (0, "", "Result: no ERROR; 0 WARNING\n"))
+            with self.subTest(name=name, reason="arbitrary"):
+                code, out, err = run_validator(original.replace(old, prefix + "unexpected value", 1), name=name)
+                self.assertEqual(code, 1)
+                line = line_of(original, old)
+                message = (
+                    "sub-branch A1.1 has an invalid stop reason; use actionable, no evidence, outside our control, out of scope"
+                    if name == FIXTURE_EN.name else
+                    "la sub-rama A1.1 tiene una razón de parada inválida; usa accionable, sin evidencia, fuera de nuestro control, fuera de alcance"
+                )
+                self.assertEqual(out, f"ERROR  L{line}  R4  {message}\n")
+                self.assertEqual(err, "Result: 1 ERROR, 0 WARNING\n")
+
+
 if __name__ == "__main__":
     unittest.main()

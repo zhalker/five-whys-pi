@@ -44,7 +44,7 @@ Fixed order. `O` = mandatory, `O*` = mandatory if applicable (marked "not applic
 
 **R3 — Two separate axes.** Certainty (R1) and correction depth are independent axes; they are never mixed. Countermeasure depth: `Symptom` (covers the specific case) · `Mechanism` (fixes the failing part) · `System` (closes the class of failure).
 
-**R4 — No fixed depth.** The "5" of "5 whys" is a name, not a limit. Each branch stops when it reaches a verifiable and actionable root (`actionable`), when evidence runs out (`no evidence`), or when the cause is outside our control (`outside our control`; in that case, ask why it affected us so much). Each branch declares its stop reason. No levels are invented to reach five; do not stop at a vague or philosophical answer ("because the business is in a hurry"): the previous level is usually the actionable one.
+**R4 — No fixed depth.** The "5" of "5 whys" is a name, not a limit. Finding a verifiable cause does not necessarily end a branch: ask another why if the answer could change the diagnosis or a countermeasure within the agreed scope. Each branch declares its stop reason: a verifiable and actionable root (`actionable`), exhausted evidence (`no evidence`), a cause outside our control (`outside our control`; ask why it affected us so much), or an agreed investigation boundary (`out of scope`). For `out of scope`, record what was excluded and why, without implying it cannot be controlled; retain the last supported in-scope finding. Stop reasons may be followed by an explanation separated with `—` or `→`. No levels are invented to reach five; do not stop at a vague or philosophical answer ("because the business is in a hurry"): the previous level is usually the actionable one.
 
 **R5 — Every level is a "why?".** Evaluations ("was it a mistake to choose X?") are not branch levels: they go to Countermeasures or Side findings.
 
@@ -100,7 +100,7 @@ The contract above is written in English and is the only normative document. A r
 | Branch families | occurrence · detection · scope | ocurrencia · detección · alcance |
 | Facts columns | Fact · Certainty · Evidence | Hecho · Certeza · Evidencias |
 | Stop line | `- **Stop A1.1:** actionable` | `- **Parada A1.1:** accionable` |
-| Stop values | `actionable` · `no evidence` · `outside our control` | `accionable` · `sin evidencia` · `fuera de nuestro control` |
+| Stop values | `actionable` · `no evidence` · `outside our control` · `out of scope` | `accionable` · `sin evidencia` · `fuera de nuestro control` · `fuera de alcance` |
 | Root line | `- > **ROOT A (actionable):** …` | `- > **RAÍZ A (accionable):** …` |
 | Root values | `actionable` · `not determined` · `actionable in impact mitigation` | `accionable` · `no determinada` · `accionable en la mitigación de impacto` |
 | No-action alternative | `no action because …` | `sin acción porque …` |

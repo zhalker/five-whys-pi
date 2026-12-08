@@ -25,6 +25,7 @@ Checks (R<x> = normative rule of the contract of the detected language):
   actionable root on a branch that ends in a hypothesis;
 - countermeasures (R3): depth and feasibility vocabulary;
 - branches (R4): every leaf sub-branch declares its stop reason and its root;
+  declared stop reasons must use the active language's supported values;
 - tree (R6): a mermaid block, and no ASCII tree unless a fallback is declared;
 - header (R7): title and metadata fields;
 - section order (R10);
@@ -104,6 +105,7 @@ EN = {
     "branch_heading": re.compile(r"^###\s+Branch\s+([A-Z])\b"),
     "branch_key": "Branches",
     "stop": re.compile(r"\*\*Stop\s+([A-Z]\d*(?:\.\d+)*):"),
+    "stop_values": ("actionable", "no evidence", "outside our control", "out of scope"),
     "root": re.compile(r"\*\*ROOT\s+([A-Z]\d*(?:\.\d+)*)\s+\(([^)]*)\)"),
     "actionable": "actionable",
     "no_action": re.compile(r"no\s+action\s+because", re.I),
@@ -141,6 +143,7 @@ EN = {
         "depth": "invalid Depth: «{value}»; use Symptom, Mechanism or System",
         "feasibility": "invalid Feasibility: «{value}»; use «possible», «blocked — reason» or «not viable — reason»",
         "no_stop": "sub-branch {node} does not declare its Stop (stop reason)",
+        "invalid_stop": "sub-branch {node} has an invalid stop reason; use {values}",
         "no_root": "sub-branch {node} ends without a ROOT",
         "hypothesis_root": "a branch that ends in [HYPOTHESIS] cannot have an actionable ROOT: it stays not determined and opens a Q#",
         "root_without_countermeasure": "the actionable ROOT of {node} has no associated countermeasure",
@@ -190,6 +193,7 @@ ES = {
     "branch_heading": re.compile(r"^###\s+Rama\s+([A-Z])\b"),
     "branch_key": "Ramas",
     "stop": re.compile(r"\*\*Parada\s+([A-Z]\d*(?:\.\d+)*):"),
+    "stop_values": ("accionable", "sin evidencia", "fuera de nuestro control", "fuera de alcance"),
     "root": re.compile(r"\*\*RAÍZ\s+([A-Z]\d*(?:\.\d+)*)\s+\(([^)]*)\)"),
     "actionable": "accionable",
     "no_action": re.compile(r"sin\s+acci[oó]n\s+porque", re.I),
@@ -227,6 +231,7 @@ ES = {
         "depth": "Profundidad inválida: «{value}»; usar Síntoma, Mecanismo o Sistema",
         "feasibility": "Viabilidad inválida: «{value}»; usar «posible», «bloqueada — motivo» o «no viable — motivo»",
         "no_stop": "la sub-rama {node} no declara su Parada (razón de parada)",
+        "invalid_stop": "la sub-rama {node} tiene una razón de parada inválida; usa {values}",
         "no_root": "la sub-rama {node} termina sin RAÍZ",
         "hypothesis_root": "una rama que termina en [HIPÓTESIS] no puede tener RAÍZ accionable: queda no determinada y abre una Q#",
         "root_without_countermeasure": "la RAÍZ accionable de {node} no tiene contramedida asociada",
@@ -600,7 +605,13 @@ def _check_branches(branches, countermeasures, v, emit, say, hypothesis_label):
         for sub in branch["subs"]:
             is_leaf = not any(other.startswith(sub["id"] + ".") for other in ids)
             text = "\n".join(sub["text"])
-            stop_hits = v["stop"].findall(text)
+            stop_hits = list(v["stop"].finditer(text))
+            for stop in stop_hits:
+                tail = text[stop.end():].split("\n", 1)[0].removeprefix("**").strip()
+                reason = re.split(r"\s*(?:—|→)\s*", tail, maxsplit=1)[0].strip()
+                if reason not in v["stop_values"]:
+                    line = sub["start"] + text[:stop.start()].count("\n")
+                    emit("ERROR", line, "R4", say("invalid_stop", node=stop.group(1), values=", ".join(v["stop_values"])))
             roots = list(v["root"].finditer(text))
             if is_leaf and not stop_hits:
                 number = sub["start"]

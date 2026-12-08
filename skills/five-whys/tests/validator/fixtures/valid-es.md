@@ -77,7 +77,7 @@ Familias: **ocurrencia** ("¿por qué pasó?") · **detección** ("¿por qué no
 ### Rama B — detección: ¿por qué no se vio antes?
 
 - **B1** ¿Por qué no se detectó? → los lotes de las pruebas previas eran pequeños. [HIPÓTESIS]
-  - **Parada B1:** sin evidencia
+  - **Parada B1:** fuera de alcance — los registros de pruebas anteriores están excluidos del alcance acordado
   - > **RAÍZ B (no determinada):** termina en hipótesis → abre Q1. [HIPÓTESIS]
 
 ## Qué no es la causa
